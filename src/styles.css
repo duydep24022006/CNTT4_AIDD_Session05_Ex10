@@ -113,6 +113,27 @@ select {
   font-size: 0.95rem;
 }
 
+.booking-search {
+  margin-bottom: 16px;
+}
+
+.booking-search label {
+  margin-bottom: 6px;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.booking-search input {
+  margin-top: 0;
+  background: #ffffff;
+  color: var(--text);
+}
+
+.booking-search input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
 .booking-list {
   display: flex;
   flex-direction: column;
@@ -207,6 +228,10 @@ select {
 .empty-state p {
   margin: 0 0 14px;
   color: var(--muted);
+}
+
+.empty-state p:last-child {
+  margin-bottom: 0;
 }
 
 .error-text {

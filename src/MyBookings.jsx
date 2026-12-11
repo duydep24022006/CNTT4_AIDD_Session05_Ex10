@@ -22,6 +22,7 @@ export default function MyBookings({onBookRoom}) {
   const [editStartTime, setEditStartTime] = useState('');
   const [editEndTime, setEditEndTime] = useState('');
   const [editError, setEditError] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -117,6 +118,11 @@ export default function MyBookings({onBookRoom}) {
     return <p className="status-text">Đang tải lịch đặt phòng...</p>;
   }
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredBookings = normalizedQuery
+    ? bookings.filter((booking) => (booking.title || '').toLowerCase().includes(normalizedQuery))
+    : bookings;
+
   return (
     <section className="my-bookings">
       {error && <p className="error-text">{error}</p>}
@@ -128,107 +134,125 @@ export default function MyBookings({onBookRoom}) {
           </button>
         </div>
       ) : (
-        <div className="booking-list">
-          {bookings.map((booking) => {
-            const isEditing = editingId === booking.id;
-            const isConfirming = confirmingId === booking.id;
+        <>
+          <div className="booking-search">
+            <label htmlFor="booking-search-input">Tìm theo nội dung cuộc họp</label>
+            <input
+              id="booking-search-input"
+              type="search"
+              placeholder="Nhập từ khóa nội dung cuộc họp..."
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+            />
+          </div>
+          {filteredBookings.length === 0 ? (
+            <div className="empty-state">
+              <p>Không tìm thấy lịch phù hợp</p>
+            </div>
+          ) : (
+            <div className="booking-list">
+              {filteredBookings.map((booking) => {
+                const isEditing = editingId === booking.id;
+                const isConfirming = confirmingId === booking.id;
 
-            return (
-              <article key={booking.id} className="booking-card">
-                <div className="booking-card-main">
-                  <div className="booking-info">
-                    <h2 className="booking-title">{booking.title}</h2>
-                    <p className="booking-room">{booking.roomName}</p>
-                    <p className="booking-time">
-                      {formatDate(booking.date)} · {booking.startTime}–{booking.endTime}
-                    </p>
-                  </div>
-                  <div className="booking-actions">
-                    {isConfirming ? (
-                      <>
-                        <button
-                          type="button"
-                          className="btn-primary"
-                          disabled={cancellingId === booking.id}
-                          onClick={() => cancelBooking(booking.id)}
-                        >
-                          Chắc chắn hủy
-                        </button>
-                        <button
-                          type="button"
-                          className="btn-secondary"
-                          disabled={cancellingId === booking.id}
-                          onClick={() => setConfirmingId(null)}
-                        >
-                          Giữ lại
-                        </button>
-                      </>
-                    ) : (
-                      !isEditing && (
-                        <>
-                          <button
-                            type="button"
-                            className="btn-secondary"
-                            onClick={() => startEditing(booking)}
-                          >
-                            Đổi giờ
+                return (
+                  <article key={booking.id} className="booking-card">
+                    <div className="booking-card-main">
+                      <div className="booking-info">
+                        <h2 className="booking-title">{booking.title}</h2>
+                        <p className="booking-room">{booking.roomName}</p>
+                        <p className="booking-time">
+                          {formatDate(booking.date)} · {booking.startTime}–{booking.endTime}
+                        </p>
+                      </div>
+                      <div className="booking-actions">
+                        {isConfirming ? (
+                          <>
+                            <button
+                              type="button"
+                              className="btn-primary"
+                              disabled={cancellingId === booking.id}
+                              onClick={() => cancelBooking(booking.id)}
+                            >
+                              Chắc chắn hủy
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-secondary"
+                              disabled={cancellingId === booking.id}
+                              onClick={() => setConfirmingId(null)}
+                            >
+                              Giữ lại
+                            </button>
+                          </>
+                        ) : (
+                          !isEditing && (
+                            <>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => startEditing(booking)}
+                              >
+                                Đổi giờ
+                              </button>
+                              <button
+                                type="button"
+                                className="btn-secondary"
+                                onClick={() => {
+                                  setEditingId(null);
+                                  setEditError('');
+                                  setConfirmingId(booking.id);
+                                }}
+                              >
+                                Hủy lịch
+                              </button>
+                            </>
+                          )
+                        )}
+                      </div>
+                    </div>
+                    {isEditing && (
+                      <form className="booking-edit-form" onSubmit={(event) => saveTimeChange(event, booking.id)}>
+                        <div className="booking-edit-fields">
+                          <label>
+                            Từ
+                            <input
+                              type="time"
+                              value={editStartTime}
+                              onChange={(event) => setEditStartTime(event.target.value)}
+                            />
+                          </label>
+                          <label>
+                            Đến
+                            <input
+                              type="time"
+                              value={editEndTime}
+                              onChange={(event) => setEditEndTime(event.target.value)}
+                            />
+                          </label>
+                        </div>
+                        {editError && <p className="booking-edit-error">{editError}</p>}
+                        <div className="booking-edit-actions">
+                          <button type="submit" className="btn-primary" disabled={savingId === booking.id}>
+                            Lưu giờ
                           </button>
                           <button
                             type="button"
                             className="btn-secondary"
-                            onClick={() => {
-                              setEditingId(null);
-                              setEditError('');
-                              setConfirmingId(booking.id);
-                            }}
+                            disabled={savingId === booking.id}
+                            onClick={cancelEditing}
                           >
-                            Hủy lịch
+                            Đóng
                           </button>
-                        </>
-                      )
+                        </div>
+                      </form>
                     )}
-                  </div>
-                </div>
-                {isEditing && (
-                  <form className="booking-edit-form" onSubmit={(event) => saveTimeChange(event, booking.id)}>
-                    <div className="booking-edit-fields">
-                      <label>
-                        Từ
-                        <input
-                          type="time"
-                          value={editStartTime}
-                          onChange={(event) => setEditStartTime(event.target.value)}
-                        />
-                      </label>
-                      <label>
-                        Đến
-                        <input
-                          type="time"
-                          value={editEndTime}
-                          onChange={(event) => setEditEndTime(event.target.value)}
-                        />
-                      </label>
-                    </div>
-                    {editError && <p className="booking-edit-error">{editError}</p>}
-                    <div className="booking-edit-actions">
-                      <button type="submit" className="btn-primary" disabled={savingId === booking.id}>
-                        Lưu giờ
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-secondary"
-                        disabled={savingId === booking.id}
-                        onClick={cancelEditing}
-                      >
-                        Đóng
-                      </button>
-                    </div>
-                  </form>
-                )}
-              </article>
-            );
-          })}
-        </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
     </section>
   );
